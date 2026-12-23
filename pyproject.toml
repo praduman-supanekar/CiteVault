@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "citevault"
+version = "1.0.0"
+description = "Zero-dependency Hybrid RAG (BM25 + Dense Vector + RRF) + Automated LLM Evaluation Engine"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+authors = [{ name = "Praduman Supanekar" }]
+dependencies = []
+
+[project.scripts]
+citevault = "citevault.cli:main"

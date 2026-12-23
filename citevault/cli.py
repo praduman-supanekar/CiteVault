@@ -5,7 +5,7 @@ from dataclasses import asdict
 import json
 import os
 
-from citevault.evaluator import evaluate_answer, run_eval_benchmark, summary_to_dict
+from citevault.evaluator import evaluate_answer, format_markdown_report, run_eval_benchmark, summary_to_dict
 from citevault.generator import generate_grounded_answer
 from citevault.hybrid_index import HybridIndex
 from citevault.server import create_server
@@ -29,6 +29,7 @@ def main() -> None:
     p_ev.add_argument("--dataset", default="evals/golden_dataset.json")
     p_ev.add_argument("--top-k", type=int, default=4)
     p_ev.add_argument("--provider", default="offline")
+    p_ev.add_argument("--markdown", action="store_true", help="Print Markdown scorecard table")
 
     p_srv = sub.add_parser("serve", help="Start live Web UI + REST API server")
     p_srv.add_argument("--docs", default="evals/sample_docs")
@@ -53,7 +54,10 @@ def main() -> None:
         idx = HybridIndex(":memory:")
         idx.ingest_directory(args.docs)
         rep = run_eval_benchmark(idx, args.dataset, top_k=args.top_k, provider=args.provider)
-        print(json.dumps(summary_to_dict(rep), indent=2))
+        if args.markdown:
+            print(format_markdown_report(rep))
+        else:
+            print(json.dumps(summary_to_dict(rep), indent=2))
     elif args.cmd == "serve":
         idx = HybridIndex(args.db)
         if os.path.isdir(args.docs):

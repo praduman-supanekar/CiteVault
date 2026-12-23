@@ -224,5 +224,92 @@ class TestCiteVaultSuite(unittest.TestCase):
         self.assertEqual(hits[0].chunk.source, "persist.md")
 
 
+
+    def test_31_list_and_delete_sources(self):
+        idx = HybridIndex(":memory:")
+        idx.ingest_text("# A\nAlpha fact.", "a.md")
+        idx.ingest_text("# B\nBeta fact.", "b.md")
+        self.assertEqual(len(idx.list_sources()), 2)
+        removed = idx.delete_source("a.md")
+        self.assertEqual(removed, 1)
+        self.assertEqual(len(idx.list_sources()), 1)
+
+    def test_32_markdown_eval_report_format(self):
+        from citevault.evaluator import format_markdown_report
+        rep = run_eval_benchmark(self.index, "evals/golden_dataset.json", top_k=4, provider="offline")
+        md = format_markdown_report(rep)
+        self.assertIn("## CiteVault RAG Evaluation Scorecard", md)
+        self.assertIn("Recall@K", md)
+        self.assertIn("Hallucination Rate", md)
+
+    def test_33_unicode_multilingual_chunking_and_search(self):
+        idx = HybridIndex(":memory:")
+        idx.ingest_text("# Marathi\nGhostDive आणि CiteVault हे शून्य बजेट AI प्रोजेक्ट्स आहेत.", "marathi.md")
+        hits = idx.search("शून्य बजेट प्रोजेक्ट्स")
+        self.assertEqual(hits[0].chunk.source, "marathi.md")
+
+    def test_34_http_api_sources_and_delete(self):
+        idx = HybridIndex(":memory:")
+        idx.ingest_text("# Temp\nDisposable document.", "temp.md")
+        srv, url = create_server(idx, "evals/golden_dataset.json", host="127.0.0.1", port=0)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urllib.request.urlopen(f"{url}/api/sources", timeout=5) as r:
+                data = json.loads(r.read().decode())
+                self.assertEqual(data["sources"][0]["source"], "temp.md")
+            req_d = urllib.request.Request(
+                f"{url}/api/sources/delete",
+                data=json.dumps({"source": "temp.md"}).encode(),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_d, timeout=5) as r:
+                res = json.loads(r.read().decode())
+                self.assertEqual(res["chunks_removed"], 1)
+                self.assertEqual(res["total_chunks"], 0)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_35_http_api_empty_query_returns_400(self):
+        import urllib.error
+        srv, url = create_server(self.index, "evals/golden_dataset.json", host="127.0.0.1", port=0)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            req = urllib.request.Request(
+                f"{url}/api/query",
+                data=json.dumps({"question": "   "}).encode(),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(ctx.exception.code, 400)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_36_http_api_empty_ingest_returns_400(self):
+        import urllib.error
+        srv, url = create_server(self.index, "evals/golden_dataset.json", host="127.0.0.1", port=0)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            req = urllib.request.Request(
+                f"{url}/api/ingest",
+                data=json.dumps({"source": "empty.md", "text": "   "}).encode(),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(ctx.exception.code, 400)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()

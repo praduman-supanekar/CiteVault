@@ -1,11 +1,12 @@
 # CiteVault v1.0.0 — Hybrid RAG + Automated LLM Evaluation Engine
 
-[![CI](https://img.shields.io/badge/Tests-30%2F30%20Passing-22c55e?style=flat-square)](.github/workflows/ci.yml)
+[![CiteVault CI](https://github.com/praduman-supanekar/CiteVault/actions/workflows/ci.yml/badge.svg)](https://github.com/praduman-supanekar/CiteVault/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/Tests-36%2F36%20Passing-22c55e?style=flat-square)](tests/test_citevault.py)
 [![RAG Eval](https://img.shields.io/badge/Golden%20Eval-15%20Questions%20(Recall%2FMRR%2FFaithfulness)-0ea5e9?style=flat-square)](#automated-evaluation-metrics)
 [![Zero Dependencies](https://img.shields.io/badge/Core%20Dependencies-Python%203.9%2B%20Stdlib-6366f1?style=flat-square)](#quickstart)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](LICENSE)
 
-> **🚧 Status: Active Development (v1.0.0)** — CiteVault is actively developed and verified in CI on deterministic offline benchmarks (`30/30` tests + 15-question Golden Eval). Live LLM provider evals (Gemini / Groq / Ollama) depend on external API keys and continue to be expanded.
+> **🚧 Status: Active Development (v1.0.0)** — CiteVault is actively developed and verified in CI on deterministic offline benchmarks (`36/36` tests + 15-question Golden Eval). Live LLM provider evals (Gemini / Groq / Ollama) depend on external API keys and continue to be expanded.
 
 **CiteVault** is a zero-dependency, SQLite-backed **Hybrid RAG (Retrieval-Augmented Generation) and Automated Evaluation Engine** engineered for **strict inline citations**, **zero-hallucination abstention**, and **measurable retrieval & generation quality** — built to run anywhere from Android Termux to Docker / Oracle Always Free VM on a **₹0 budget**.
 
@@ -44,7 +45,7 @@ flowchart LR
 ## Quickstart
 
 ```bash
-# 1. Run all 30 automated unit & integration tests
+# 1. Run all 36 automated unit & integration tests
 python3 -m unittest discover -s tests -v
 
 # 2. Run the 15-question Golden RAG Eval Benchmark (offline deterministic mode)
@@ -96,7 +97,7 @@ CiteVault/
 │   ├── sample_docs/       # Grounded technical corpus
 │   └── golden_dataset.json# 15-question eval benchmark (12 answerable + 3 traps)
 ├── tests/
-│   └── test_citevault.py  # 30 automated unit & integration tests
+│   └── test_citevault.py  # 36 automated unit & integration tests
 ├── .github/workflows/ci.yml
 ├── Dockerfile
 ├── CHANGELOG.md

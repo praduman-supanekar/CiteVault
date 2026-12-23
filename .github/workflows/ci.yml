@@ -1,4 +1,4 @@
-name: CiteVault CI — 30 Tests & Golden RAG Eval Benchmark
+name: CiteVault CI — 36 Tests & Golden RAG Eval Benchmark
 
 on:
   push:
@@ -19,8 +19,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run 30 Automated Unit & Integration Tests
+      - name: Run 36 Automated Unit & Integration Tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Run 15-Question Golden RAG Eval Benchmark
-        run: python3 -m citevault.cli eval --docs evals/sample_docs --dataset evals/golden_dataset.json --provider offline
+      - name: Run 15-Question Golden RAG Eval Benchmark & Publish Scorecard
+        run: |
+          python3 -m citevault.cli eval --docs evals/sample_docs --dataset evals/golden_dataset.json --provider offline
+          python3 -m citevault.cli eval --docs evals/sample_docs --dataset evals/golden_dataset.json --provider offline --markdown >> "$GITHUB_STEP_SUMMARY"

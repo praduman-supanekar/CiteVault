@@ -21,7 +21,7 @@ STOPWORDS = {
 
 
 def tokenize(text: str) -> List[str]:
-    tokens = re.findall(r"[a-zA-Z0-9_.\-]+", text.lower())
+    tokens = re.findall(r"[\w.\-]+", text.lower(), flags=re.UNICODE)
     return [t for t in tokens if len(t) > 1 and t not in STOPWORDS]
 
 
@@ -169,6 +169,22 @@ class HybridIndex:
     def count_chunks(self) -> int:
         cur = self.conn.cursor()
         return int(cur.execute("SELECT COUNT(*) FROM chunks").fetchone()[0])
+
+    def list_sources(self) -> List[Dict[str, object]]:
+        cur = self.conn.cursor()
+        rows = cur.execute(
+            "SELECT source, COUNT(*) as cnt FROM chunks GROUP BY source ORDER BY source ASC"
+        ).fetchall()
+        return [{"source": r[0], "chunks": int(r[1])} for r in rows]
+
+    def delete_source(self, source: str) -> int:
+        cur = self.conn.cursor()
+        ids = [r[0] for r in cur.execute("SELECT chunk_id FROM chunks WHERE source = ?", (source,)).fetchall()]
+        cur.execute("DELETE FROM chunks WHERE source = ?", (source,))
+        if self.fts_enabled and ids:
+            cur.executemany("DELETE FROM chunks_fts WHERE chunk_id = ?", [(cid,) for cid in ids])
+        self.conn.commit()
+        return len(ids)
 
     def _load_all_chunks(self) -> List[Tuple[Chunk, List[float]]]:
         cur = self.conn.cursor()

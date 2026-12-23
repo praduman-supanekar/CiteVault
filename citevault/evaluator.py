@@ -158,3 +158,22 @@ def run_eval_benchmark(
 
 def summary_to_dict(summary: BenchmarkSummary) -> Dict:
     return asdict(summary)
+
+
+def format_markdown_report(summary: BenchmarkSummary) -> str:
+    """Formats a BenchmarkSummary as a clean GitHub-flavored Markdown scorecard."""
+    return "\n".join([
+        "## CiteVault RAG Evaluation Scorecard",
+        "",
+        "| Metric | Value |",
+        "| :--- | ---: |",
+        f"| Mode | `{summary.mode}` |",
+        f"| Questions (Answerable / Unanswerable) | {summary.total_questions} ({summary.answerable_questions} / {summary.unanswerable_questions}) |",
+        f"| Recall@K | {summary.recall_at_k * 100:.1f}% |",
+        f"| MRR (Mean Reciprocal Rank) | {summary.mrr:.4f} |",
+        f"| Citation Precision | {summary.avg_citation_precision * 100:.1f}% |",
+        f"| Faithfulness Score | {summary.avg_faithfulness * 100:.1f}% |",
+        f"| Hallucination Rate | {summary.avg_hallucination_rate * 100:.1f}% |",
+        f"| Unanswerable Refusal Accuracy | {summary.unanswerable_refusal_accuracy * 100:.1f}% |",
+        f"| P50 / P95 Latency | {summary.p50_latency_ms} ms / {summary.p95_latency_ms} ms |",
+    ])
