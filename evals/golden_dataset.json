@@ -1,0 +1,17 @@
+[
+  {"question": "How does CiteVault combine sparse and dense retrieval?", "expected_source": "hybrid_rag_architecture.md", "answerable": true},
+  {"question": "What constant k does Reciprocal Rank Fusion use in CiteVault?", "expected_source": "hybrid_rag_architecture.md", "answerable": true},
+  {"question": "What boosts does the cross-signal reranker apply?", "expected_source": "hybrid_rag_architecture.md", "answerable": true},
+  {"question": "What token does CiteVault return when evidence is insufficient?", "expected_source": "hybrid_rag_architecture.md", "answerable": true},
+  {"question": "What does Recall@K measure in retrieval evaluation?", "expected_source": "evaluation_metrics.md", "answerable": true},
+  {"question": "How does Mean Reciprocal Rank reward ranking quality?", "expected_source": "evaluation_metrics.md", "answerable": true},
+  {"question": "How is Citation Precision verified?", "expected_source": "evaluation_metrics.md", "answerable": true},
+  {"question": "How is Hallucination Rate defined in CiteVault?", "expected_source": "evaluation_metrics.md", "answerable": true},
+  {"question": "Which latency percentiles does CiteVault track?", "expected_source": "evaluation_metrics.md", "answerable": true},
+  {"question": "Which database does CiteVault use for zero-budget storage?", "expected_source": "deployment_and_models.md", "answerable": true},
+  {"question": "Which Gemini and Groq models are supported by CiteVault?", "expected_source": "deployment_and_models.md", "answerable": true},
+  {"question": "Where does CiteVault read API keys from for security?", "expected_source": "deployment_and_models.md", "answerable": true},
+  {"question": "What was the exact closing stock price of Apple on Mars in 2099?", "expected_source": null, "answerable": false},
+  {"question": "Who won the 2045 FIFA World Cup penalty shootout?", "expected_source": null, "answerable": false},
+  {"question": "What is the secret Wi-Fi password for the NASA lunar base?", "expected_source": null, "answerable": false}
+]

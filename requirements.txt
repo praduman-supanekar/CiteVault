@@ -1,0 +1,2 @@
+# Zero mandatory third-party dependencies — runs on Python 3.9+ stdlib!
+# Optional: set CITEVAULT_PROVIDER=gemini or groq with CITEVAULT_API_KEY for live LLM generation.
