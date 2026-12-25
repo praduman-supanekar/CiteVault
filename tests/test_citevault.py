@@ -318,5 +318,20 @@ class TestCiteVaultSuite(unittest.TestCase):
         self.assertEqual(chunks[0].heading, "Setup")
         self.assertIn("# this is a comment", chunks[0].text)
 
+    def test_38_reingest_cleans_stale_chunks(self):
+        idx = HybridIndex(":memory:")
+        long_doc = "# A\n" + " ".join(f"tok{i}" for i in range(260))
+        self.assertGreaterEqual(idx.ingest_text(long_doc, "doc.md", max_words=100, overlap_words=20), 3)
+        self.assertEqual(idx.ingest_text("# A\nShort updated doc.", "doc.md"), 1)
+        self.assertEqual(idx.count_chunks(), 1)
+
+    def test_39_search_ablation_modes(self):
+        bm25_hits = self.index.search("Reciprocal Rank Fusion k=60", top_k=3, mode="bm25")
+        dense_hits = self.index.search("Reciprocal Rank Fusion k=60", top_k=3, mode="dense")
+        self.assertEqual(bm25_hits[0].chunk.source, "hybrid_rag_architecture.md")
+        self.assertGreater(dense_hits[0].vector_score, 0.0)
+        with self.assertRaises(ValueError):
+            self.index.search("test", mode="invalid")
+
 if __name__ == "__main__":
     unittest.main()

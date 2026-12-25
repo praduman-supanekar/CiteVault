@@ -133,6 +133,7 @@ class HybridIndex:
         self.conn.commit()
 
     def ingest_text(self, text: str, source: str, max_words: int = 120, overlap_words: int = 25) -> int:
+        self.delete_source(source)
         chunks = chunk_document(text, source, max_words=max_words, overlap_words=overlap_words)
         cur = self.conn.cursor()
         for c in chunks:
@@ -231,7 +232,9 @@ class HybridIndex:
                 scores[cid] = score
         return scores
 
-    def search(self, query: str, top_k: int = 5, rrf_k: int = 60) -> List[SearchHit]:
+    def search(self, query: str, top_k: int = 5, rrf_k: int = 60, mode: str = "hybrid") -> List[SearchHit]:
+        if mode not in ("hybrid", "bm25", "dense"):
+            raise ValueError(f"Unsupported search mode: {mode}")
         all_chunks = self._load_all_chunks()
         if not all_chunks:
             return []
@@ -261,7 +264,12 @@ class HybridIndex:
             coverage = len(q_tokens & c_tokens) / max(1, len(q_tokens))
             phrase_boost = 0.015 if (len(q_lower) >= 6 and q_lower in chunk.text.lower()) else 0.0
             heading_overlap = len(q_tokens & set(tokenize(chunk.heading))) / max(1, len(q_tokens))
-            final = rrf + (0.02 * coverage) + (0.01 * heading_overlap) + phrase_boost
+            if mode == "bm25":
+                final = bm25_map.get(cid, 0.0)
+            elif mode == "dense":
+                final = vec_map.get(cid, 0.0)
+            else:
+                final = rrf + (0.02 * coverage) + (0.01 * heading_overlap) + phrase_boost
 
             hits.append(
                 SearchHit(
