@@ -1,12 +1,12 @@
-# CiteVault v1.0.0 — Hybrid RAG + Automated LLM Evaluation Engine
+# CiteVault v1.1.0 — Hybrid RAG + Automated LLM Evaluation Engine
 
 [![CiteVault CI](https://github.com/praduman-supanekar/CiteVault/actions/workflows/ci.yml/badge.svg)](https://github.com/praduman-supanekar/CiteVault/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/Tests-36%2F36%20Passing-22c55e?style=flat-square)](tests/test_citevault.py)
-[![RAG Eval](https://img.shields.io/badge/Golden%20Eval-15%20Questions%20(Recall%2FMRR%2FFaithfulness)-0ea5e9?style=flat-square)](#automated-evaluation-metrics)
+[![Tests](https://img.shields.io/badge/Tests-42%2F42%20Passing-22c55e?style=flat-square)](tests/test_citevault.py)
+[![RAG Eval](https://img.shields.io/badge/Golden%20Eval-20%20Questions%20(Recall%2FMRR%2FFaithfulness)-0ea5e9?style=flat-square)](#automated-evaluation-metrics)
 [![Zero Dependencies](https://img.shields.io/badge/Core%20Dependencies-Python%203.9%2B%20Stdlib-6366f1?style=flat-square)](#quickstart)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](LICENSE)
 
-> **🚧 Status: Active Development (v1.0.0)** — CiteVault is actively developed and verified in CI on deterministic offline benchmarks (`36/36` tests + 15-question Golden Eval). Live LLM provider evals (Gemini / Groq / Ollama) depend on external API keys and continue to be expanded.
+> **🚧 Status: Active Development (v1.1.0)** — CiteVault is actively developed and verified in CI on deterministic offline benchmarks (`42/42` tests + 20-question Golden Eval). Live LLM provider evals (Gemini / Groq / Ollama) depend on external API keys and continue to be expanded.
 
 **CiteVault** is a zero-dependency, SQLite-backed **Hybrid RAG (Retrieval-Augmented Generation) and Automated Evaluation Engine** engineered for **strict inline citations**, **zero-hallucination abstention**, and **measurable retrieval & generation quality** — built to run anywhere from Android Termux to Docker / Oracle Always Free VM on a **₹0 budget**.
 
@@ -45,10 +45,10 @@ flowchart LR
 ## Quickstart
 
 ```bash
-# 1. Run all 36 automated unit & integration tests
+# 1. Run all 42 automated unit & integration tests
 python3 -m unittest discover -s tests -v
 
-# 2. Run the 15-question Golden RAG Eval Benchmark (offline deterministic mode)
+# 2. Run the 20-question Golden RAG Eval Benchmark (offline deterministic mode)
 python3 -m citevault.cli eval --docs evals/sample_docs --dataset evals/golden_dataset.json
 
 # 3. Launch the Live Interactive Web UI & REST API
@@ -74,13 +74,30 @@ python3 -m citevault.cli serve --port 8080
 
 ## Automated Evaluation Metrics
 
-Run `python3 -m citevault.cli eval` on the bundled 15-question Golden Dataset (12 answerable technical questions + 3 unanswerable anti-hallucination traps):
+Run `python3 -m citevault.cli eval` on the bundled 20-question Golden Dataset (15 answerable technical questions + 5 unanswerable near-miss anti-hallucination traps):
 
 - **Recall@4**: Measures whether the true source appears in the top-4 hybrid hits.
 - **MRR**: Measures average reciprocal rank of the true source.
 - **Citation Precision**: Verifies 100% of cited `[chunk_id]` tags exist in retrieved context.
 - **Unanswerable Refusal Accuracy**: Verifies 100% clean `INSUFFICIENT_EVIDENCE` refusal on out-of-domain trap questions.
 - **Latency (`P50` / `P95`)**: Tracked automatically on every CI run.
+
+
+### Retrieval Ablation Results (20-Question Offline Benchmark)
+
+Run `python3 -m citevault.cli eval --ablation --markdown` to reproduce:
+
+| Retrieval Mode | Recall@4 | MRR | Citation Precision | Refusal Accuracy | P95 Latency |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `bm25` | 100.0% | 0.9667 | 100.0% | 100.0% | 4.15 ms |
+| `dense` | 100.0% | 0.9000 | 100.0% | 100.0% | 4.41 ms |
+| `hybrid` | 100.0% | 0.9667 | 100.0% | 100.0% | 4.57 ms |
+
+## Known Limitations & Failure Modes
+
+- **Local Hashed Embeddings**: Offline char-3gram hashed vectors are fast and zero-dependency, but they do not capture deep semantic synonyms as well as neural embeddings (which is why `dense`-only MRR trails `bm25`/`hybrid`).
+- **Offline Extractive Mode**: Without an LLM API key (`GEMINI` / `GROQ` / `OLLAMA`), answers are strictly extracted sentences rather than synthesized prose.
+- **Scale**: Designed for local/small-to-medium corpora (hundreds to low thousands of chunks in SQLite), not multi-million-document distributed clusters.
 
 ## Repository Layout
 
@@ -95,9 +112,9 @@ CiteVault/
 │   └── cli.py             # CLI (ingest, query, eval, serve)
 ├── evals/
 │   ├── sample_docs/       # Grounded technical corpus
-│   └── golden_dataset.json# 15-question eval benchmark (12 answerable + 3 traps)
+│   └── golden_dataset.json# 20-question eval benchmark (15 answerable + 5 traps)
 ├── tests/
-│   └── test_citevault.py  # 36 automated unit & integration tests
+│   └── test_citevault.py  # 42 automated unit & integration tests
 ├── .github/workflows/ci.yml
 ├── Dockerfile
 ├── CHANGELOG.md
