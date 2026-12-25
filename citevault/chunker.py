@@ -29,7 +29,7 @@ def chunk_document(
     max_words: int = 120,
     overlap_words: int = 25,
 ) -> List[Chunk]:
-    """Splits text into overlapping structure-aware chunks preserving headings and line numbers."""
+    """Splits text into overlapping structure-aware chunks preserving headings and fenced code blocks."""
     if not text or not text.strip():
         return []
 
@@ -39,10 +39,18 @@ def chunk_document(
     current_heading = "Introduction"
     buf_lines = []
     buf_start = 1
+    in_code_fence = False
 
     for idx, line in enumerate(lines, start=1):
         stripped = line.strip()
-        if stripped.startswith("#"):
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_code_fence = not in_code_fence
+            if not buf_lines:
+                buf_start = idx
+            buf_lines.append(line)
+            continue
+
+        if not in_code_fence and re.match(r"^#{1,6}\s+", stripped):
             if buf_lines:
                 sections.append((current_heading, buf_start, idx - 1, "\n".join(buf_lines).strip()))
                 buf_lines = []

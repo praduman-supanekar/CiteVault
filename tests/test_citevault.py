@@ -311,5 +311,12 @@ class TestCiteVaultSuite(unittest.TestCase):
             srv.server_close()
 
 
+    def test_37_chunker_ignores_hash_inside_code_fence(self):
+        md = "# Setup\n```python\n# this is a comment, not a heading\nx = 1\n```\nDone."
+        chunks = chunk_document(md, "code.md")
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(chunks[0].heading, "Setup")
+        self.assertIn("# this is a comment", chunks[0].text)
+
 if __name__ == "__main__":
     unittest.main()
