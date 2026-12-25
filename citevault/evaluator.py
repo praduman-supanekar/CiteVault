@@ -96,6 +96,7 @@ def run_eval_benchmark(
     dataset_path: str,
     top_k: int = 4,
     provider: str = "offline",
+    retrieval_mode: str = "hybrid",
 ) -> BenchmarkSummary:
     with open(dataset_path, "r", encoding="utf-8") as f:
         items = json.load(f)
@@ -111,7 +112,7 @@ def run_eval_benchmark(
         answerable = bool(item.get("answerable", True))
 
         t0 = time.perf_counter()
-        hits = index.search(q, top_k=top_k)
+        hits = index.search(q, top_k=top_k, mode=retrieval_mode)
         gen = generate_grounded_answer(q, hits, provider=provider)
         latencies.append((time.perf_counter() - t0) * 1000.0)
 
@@ -152,7 +153,7 @@ def run_eval_benchmark(
         unanswerable_refusal_accuracy=round(unans_correct / max(1, unans_total), 4),
         p50_latency_ms=_percentile(latencies, 50),
         p95_latency_ms=_percentile(latencies, 95),
-        mode=provider,
+        mode=f"{provider}:{retrieval_mode}",
     )
 
 
@@ -177,3 +178,32 @@ def format_markdown_report(summary: BenchmarkSummary) -> str:
         f"| Unanswerable Refusal Accuracy | {summary.unanswerable_refusal_accuracy * 100:.1f}% |",
         f"| P50 / P95 Latency | {summary.p50_latency_ms} ms / {summary.p95_latency_ms} ms |",
     ])
+
+
+def run_ablation_benchmark(
+    index: HybridIndex,
+    dataset_path: str,
+    top_k: int = 4,
+    provider: str = "offline",
+) -> Dict[str, BenchmarkSummary]:
+    """Compares BM25-only, Dense-only, and Hybrid RRF retrieval on the same dataset."""
+    return {
+        m: run_eval_benchmark(index, dataset_path, top_k=top_k, provider=provider, retrieval_mode=m)
+        for m in ("bm25", "dense", "hybrid")
+    }
+
+
+def format_ablation_markdown(results: Dict[str, BenchmarkSummary]) -> str:
+    """Formats BM25 vs Dense vs Hybrid ablation results as a Markdown comparison table."""
+    lines = [
+        "## CiteVault Retrieval Ablation (BM25 vs Dense vs Hybrid)",
+        "",
+        "| Retrieval Mode | Recall@K | MRR | Citation Precision | Refusal Accuracy | P95 Latency |",
+        "| :--- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for mode, r in results.items():
+        lines.append(
+            f"| `{mode}` | {r.recall_at_k * 100:.1f}% | {r.mrr:.4f} | "
+            f"{r.avg_citation_precision * 100:.1f}% | {r.unanswerable_refusal_accuracy * 100:.1f}% | {r.p95_latency_ms} ms |"
+        )
+    return "\n".join(lines)

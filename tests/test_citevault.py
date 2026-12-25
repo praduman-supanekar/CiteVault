@@ -333,5 +333,13 @@ class TestCiteVaultSuite(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.index.search("test", mode="invalid")
 
+    def test_40_ablation_benchmark_modes(self):
+        from citevault.evaluator import format_ablation_markdown, run_ablation_benchmark
+        res = run_ablation_benchmark(self.index, "evals/golden_dataset.json", top_k=4, provider="offline")
+        self.assertEqual(set(res.keys()), {"bm25", "dense", "hybrid"})
+        md = format_ablation_markdown(res)
+        self.assertIn("BM25 vs Dense vs Hybrid", md)
+        self.assertGreaterEqual(res["hybrid"].recall_at_k, 0.9)
+
 if __name__ == "__main__":
     unittest.main()

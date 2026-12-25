@@ -5,7 +5,7 @@ from dataclasses import asdict
 import json
 import os
 
-from citevault.evaluator import evaluate_answer, format_markdown_report, run_eval_benchmark, summary_to_dict
+from citevault.evaluator import evaluate_answer, format_ablation_markdown, format_markdown_report, run_ablation_benchmark, run_eval_benchmark, summary_to_dict
 from citevault.generator import generate_grounded_answer
 from citevault.hybrid_index import HybridIndex
 from citevault.server import create_server
@@ -30,6 +30,7 @@ def main() -> None:
     p_ev.add_argument("--top-k", type=int, default=4)
     p_ev.add_argument("--provider", default="offline")
     p_ev.add_argument("--markdown", action="store_true", help="Print Markdown scorecard table")
+    p_ev.add_argument("--ablation", action="store_true", help="Compare bm25 vs dense vs hybrid retrieval")
 
     p_srv = sub.add_parser("serve", help="Start live Web UI + REST API server")
     p_srv.add_argument("--docs", default="evals/sample_docs")
@@ -53,11 +54,18 @@ def main() -> None:
     elif args.cmd == "eval":
         idx = HybridIndex(":memory:")
         idx.ingest_directory(args.docs)
-        rep = run_eval_benchmark(idx, args.dataset, top_k=args.top_k, provider=args.provider)
-        if args.markdown:
-            print(format_markdown_report(rep))
+        if args.ablation:
+            res = run_ablation_benchmark(idx, args.dataset, top_k=args.top_k, provider=args.provider)
+            if args.markdown:
+                print(format_ablation_markdown(res))
+            else:
+                print(json.dumps({k: summary_to_dict(v) for k, v in res.items()}, indent=2))
         else:
-            print(json.dumps(summary_to_dict(rep), indent=2))
+            rep = run_eval_benchmark(idx, args.dataset, top_k=args.top_k, provider=args.provider)
+            if args.markdown:
+                print(format_markdown_report(rep))
+            else:
+                print(json.dumps(summary_to_dict(rep), indent=2))
     elif args.cmd == "serve":
         idx = HybridIndex(args.db)
         if os.path.isdir(args.docs):
